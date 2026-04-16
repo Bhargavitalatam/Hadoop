@@ -1,0 +1,20 @@
+# Hadoop Volumes
+data/hadoop_namenode/
+data/hadoop_datanode/
+data/cdr_data.csv
+data/*.csv
+data/analytics_report.parquet/
+
+# Logs
+logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment
+.env
+.DS_Store

@@ -1,0 +1,19 @@
+{
+    "call_categories": {
+        "Local": {"base_rate": 0.05, "connection_fee": 0.01},
+        "International": {"base_rate": 0.50, "connection_fee": 0.10},
+        "SMS": {"base_rate": 0.02, "connection_fee": 0.00},
+        "Data": {"base_rate": 0.10, "connection_fee": 0.05}
+    },
+    "business_rules": {
+        "apply_volume_discount": true,
+        "discount_threshold_sec": 3600,
+        "discount_percent": 10,
+        "long_call_penalty_threshold_sec": 1800,
+        "long_call_penalty_percent": 50
+    },
+    "skew_handling": {
+        "salting_enabled": true,
+        "num_salts": 10
+    }
+}

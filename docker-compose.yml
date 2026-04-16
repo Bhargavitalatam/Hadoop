@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # --- Hadoop HDFS: Namenode ---
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: namenode
+    restart: always
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    volumes:
+      - ./data/hadoop_namenode:/hadoop/dfs/name
+    environment:
+      - CLUSTER_NAME=cdr_cluster
+    env_file:
+      - ./hadoop.env
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9870"]
+      interval: 10s
+      timeout: 5s
+      retries: 30 # Total 5 mins as per contract
+
+  # --- Hadoop HDFS: Datanode ---
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: datanode
+    restart: always
+    depends_on:
+      namenode:
+        condition: service_healthy
+    volumes:
+      - ./data/hadoop_datanode:/hadoop/dfs/data
+    env_file:
+      - ./hadoop.env
+    healthcheck:
+      test: ["CMD", "hdfs", "dfsadmin", "-report"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Apache Spark: Master ---
+  spark-master:
+    image: bde2020/spark-master:3.0.1-hadoop3.2
+    container_name: spark-master
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - ./app/spark:/app
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Apache Spark: Worker ---
+  spark-worker:
+    image: bde2020/spark-worker:3.0.1-hadoop3.2
+    container_name: spark-worker
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    environment:
+      - "SPARK_MASTER=spark://spark-master:7077"
+    volumes:
+      - ./app/spark:/app
+      - ./data:/app/data
+
+  # --- Pipeline Coordinator (The Automated Logic) ---
+  pipeline-coordinator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pipeline-coordinator
+    depends_on:
+      namenode:
+        condition: service_healthy
+      datanode:
+        condition: service_healthy
+      spark-master:
+        condition: service_healthy
+    volumes:
+      - ./app/scripts:/app/scripts
+      - ./app/spark:/app/spark
+      - ./data:/app/data
+      - ./run_pipeline.sh:/app/run_pipeline.sh
+    # This service runs the entire pipeline and exits
+    env_file:
+      - ./hadoop.env
